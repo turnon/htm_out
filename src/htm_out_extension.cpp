@@ -1,6 +1,6 @@
 #define DUCKDB_EXTENSION_MAIN
 
-#include "waddle_extension.hpp"
+#include "htm_out_extension.hpp"
 #include "duckdb.hpp"
 #include "duckdb/common/exception.hpp"
 #include "duckdb/common/file_system.hpp"
@@ -138,17 +138,17 @@ static void HTMLWriteFinalize(ClientContext &context, FunctionData &bind_data, G
 // Template demo scalar functions
 //===--------------------------------------------------------------------===//
 
-inline void WaddleScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
+inline void HtmOutScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
 	auto &name_vector = args.data[0];
 	UnaryExecutor::Execute<string_t, string_t>(name_vector, result, args.size(), [&](string_t name) {
 		return StringVector::AddString(result, "...........🦆 " + name.GetString());
 	});
 }
 
-inline void WaddleOpenSSLVersionScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
+inline void HtmOutOpenSSLVersionScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
 	auto &name_vector = args.data[0];
 	UnaryExecutor::Execute<string_t, string_t>(name_vector, result, args.size(), [&](string_t name) {
-		return StringVector::AddString(result, "Waddle " + name.GetString() + ", my linked OpenSSL version is " +
+		return StringVector::AddString(result, "HtmOut " + name.GetString() + ", my linked OpenSSL version is " +
 		                                           OPENSSL_VERSION_TEXT);
 	});
 }
@@ -169,27 +169,27 @@ static void LoadInternal(ExtensionLoader &loader) {
 	loader.RegisterFunction(html_copy_function);
 
 	// Register a scalar function
-	auto waddle_scalar_function =
-	    ScalarFunction("waddle", {LogicalType::VARCHAR}, LogicalType::VARCHAR, WaddleScalarFun);
+	auto htm_out_scalar_function =
+	    ScalarFunction("htm_out", {LogicalType::VARCHAR}, LogicalType::VARCHAR, HtmOutScalarFun);
 
-	loader.RegisterFunction(waddle_scalar_function);
+	loader.RegisterFunction(htm_out_scalar_function);
 
 	// Register another scalar function
-	auto waddle_openssl_version_scalar_function = ScalarFunction("waddle_openssl_version", {LogicalType::VARCHAR},
-	                                                             LogicalType::VARCHAR, WaddleOpenSSLVersionScalarFun);
-	loader.RegisterFunction(waddle_openssl_version_scalar_function);
+	auto htm_out_openssl_version_scalar_function = ScalarFunction("htm_out_openssl_version", {LogicalType::VARCHAR},
+	                                                             LogicalType::VARCHAR, HtmOutOpenSSLVersionScalarFun);
+	loader.RegisterFunction(htm_out_openssl_version_scalar_function);
 }
 
-void WaddleExtension::Load(ExtensionLoader &loader) {
+void HtmOutExtension::Load(ExtensionLoader &loader) {
 	LoadInternal(loader);
 }
-std::string WaddleExtension::Name() {
-	return "waddle";
+std::string HtmOutExtension::Name() {
+	return "htm_out";
 }
 
-std::string WaddleExtension::Version() const {
-#ifdef EXT_VERSION_WADDLE
-	return EXT_VERSION_WADDLE;
+std::string HtmOutExtension::Version() const {
+#ifdef EXT_VERSION_HTM_OUT
+	return EXT_VERSION_HTM_OUT;
 #else
 	return "";
 #endif
@@ -199,7 +199,7 @@ std::string WaddleExtension::Version() const {
 
 extern "C" {
 
-DUCKDB_CPP_EXTENSION_ENTRY(waddle, loader) {
+DUCKDB_CPP_EXTENSION_ENTRY(htm_out, loader) {
 	duckdb::LoadInternal(loader);
 }
 }
