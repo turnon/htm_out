@@ -1,21 +1,15 @@
-# Quack
+# htm_out
 
 This repository is based on https://github.com/duckdb/extension-template, check it out if you want to build and ship your own DuckDB extension.
 
 ---
 
-This extension, Quack, allow you to ... <extension_goal>.
-
+This extension, `htm_out`, registers an `html` COPY format: executing `COPY ... TO 'xxx.html'` writes the query
+result to the given file as an HTML `<table>` document (column names become `<th>` headers, values are HTML-escaped).
 
 ## Building
 ### Managing dependencies
-DuckDB extensions uses VCPKG for dependency management. Enabling VCPKG is very simple: follow the [installation instructions](https://vcpkg.io/en/getting-started) or just run the following:
-```shell
-git clone https://github.com/Microsoft/vcpkg.git
-./vcpkg/bootstrap-vcpkg.sh
-export VCPKG_TOOLCHAIN_PATH=`pwd`/vcpkg/scripts/buildsystems/vcpkg.cmake
-```
-Note: VCPKG is only required for extensions that want to rely on it for dependency management. If you want to develop an extension without dependencies, or want to do your own dependency management, just skip this step. Note that the example extension uses VCPKG to build with a dependency for instructive purposes, so when skipping this step the build may not work without removing the dependency.
+This extension has no external dependencies, so VCPKG is not required. You can skip this section entirely.
 
 ### Build steps
 Now to build the extension, run:
@@ -26,24 +20,27 @@ The main binaries that will be built are:
 ```sh
 ./build/release/duckdb
 ./build/release/test/unittest
-./build/release/extension/quack/quack.duckdb_extension
+./build/release/repository/<duckdb_version>/<platform>/htm_out.duckdb_extension
 ```
 - `duckdb` is the binary for the duckdb shell with the extension code automatically loaded.
 - `unittest` is the test runner of duckdb. Again, the extension is already linked into the binary.
-- `quack.duckdb_extension` is the loadable binary as it would be distributed.
+- `htm_out.duckdb_extension` is the loadable binary as it would be distributed.
+
+> **Note**: the loadable extension must be built against the exact DuckDB version that will load it (the C++ ABI is
+> tied 1:1 to the DuckDB version). If the `duckdb` submodule is not at the same version as your installed DuckDB, build
+> against a matching source tree and force the version, e.g.:
+> ```sh
+> make release DUCKDB_SRCDIR=/path/to/duckdb-vX.Y.Z OVERRIDE_GIT_DESCRIBE=vX.Y.Z
+> ```
 
 ## Running the extension
 To run the extension code, simply start the shell with `./build/release/duckdb`.
 
-Now we can use the features from the extension directly in DuckDB. The template contains a single scalar function `quack()` that takes a string arguments and returns a string:
-```
-D select quack('Jane') as result;
-┌───────────────┐
-│    result     │
-│    varchar    │
-├───────────────┤
-│ Quack Jane 🐥 │
-└───────────────┘
+The extension registers the `html` COPY format. No `FORMAT` clause is needed: DuckDB auto-detects the format from the
+`.html` file extension.
+```sql
+LOAD htm_out;
+COPY (SELECT 1 AS id, 'a<b' AS note) TO '/tmp/out.html';
 ```
 
 ## Running the tests
@@ -81,8 +78,8 @@ DuckDB. To specify a specific version, you can pass the version instead.
 
 After running these steps, you can install and load your extension using the regular INSTALL/LOAD commands in DuckDB:
 ```sql
-INSTALL quack;
-LOAD quack;
+INSTALL htm_out;
+LOAD htm_out;
 ```
 
 ## Setting up CLion
