@@ -7,11 +7,6 @@
 #include "duckdb/common/file_open_flags.hpp"
 #include "duckdb/common/types/value.hpp"
 #include "duckdb/function/copy_function.hpp"
-#include "duckdb/function/scalar_function.hpp"
-#include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>
-
-// OpenSSL linked through vcpkg
-#include <openssl/opensslv.h>
 
 namespace duckdb {
 
@@ -135,23 +130,8 @@ static void HTMLWriteFinalize(ClientContext &context, FunctionData &bind_data, G
 }
 
 //===--------------------------------------------------------------------===//
-// Template demo scalar functions
+// Extension entry point
 //===--------------------------------------------------------------------===//
-
-inline void HtmOutScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
-	auto &name_vector = args.data[0];
-	UnaryExecutor::Execute<string_t, string_t>(name_vector, result, args.size(), [&](string_t name) {
-		return StringVector::AddString(result, "...........🦆 " + name.GetString());
-	});
-}
-
-inline void HtmOutOpenSSLVersionScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
-	auto &name_vector = args.data[0];
-	UnaryExecutor::Execute<string_t, string_t>(name_vector, result, args.size(), [&](string_t name) {
-		return StringVector::AddString(result, "HtmOut " + name.GetString() + ", my linked OpenSSL version is " +
-		                                           OPENSSL_VERSION_TEXT);
-	});
-}
 
 static void LoadInternal(ExtensionLoader &loader) {
 	// Register the HTML copy function: `COPY ... TO 'xxx.html'`
@@ -167,17 +147,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 		return CopyFunctionExecutionMode::REGULAR_COPY_TO_FILE;
 	};
 	loader.RegisterFunction(html_copy_function);
-
-	// Register a scalar function
-	auto htm_out_scalar_function =
-	    ScalarFunction("htm_out", {LogicalType::VARCHAR}, LogicalType::VARCHAR, HtmOutScalarFun);
-
-	loader.RegisterFunction(htm_out_scalar_function);
-
-	// Register another scalar function
-	auto htm_out_openssl_version_scalar_function = ScalarFunction("htm_out_openssl_version", {LogicalType::VARCHAR},
-	                                                             LogicalType::VARCHAR, HtmOutOpenSSLVersionScalarFun);
-	loader.RegisterFunction(htm_out_openssl_version_scalar_function);
 }
 
 void HtmOutExtension::Load(ExtensionLoader &loader) {

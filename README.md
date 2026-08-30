@@ -9,13 +9,7 @@ result to the given file as an HTML `<table>` document (column names become `<th
 
 ## Building
 ### Managing dependencies
-DuckDB extensions uses VCPKG for dependency management. Enabling VCPKG is very simple: follow the [installation instructions](https://vcpkg.io/en/getting-started) or just run the following:
-```shell
-git clone https://github.com/Microsoft/vcpkg.git
-./vcpkg/bootstrap-vcpkg.sh
-export VCPKG_TOOLCHAIN_PATH=`pwd`/vcpkg/scripts/buildsystems/vcpkg.cmake
-```
-Note: VCPKG is only required for extensions that want to rely on it for dependency management. If you want to develop an extension without dependencies, or want to do your own dependency management, just skip this step. Note that the example extension uses VCPKG to build with a dependency for instructive purposes, so when skipping this step the build may not work without removing the dependency.
+This extension has no external dependencies, so VCPKG is not required. You can skip this section entirely.
 
 ### Build steps
 Now to build the extension, run:
@@ -42,18 +36,7 @@ The main binaries that will be built are:
 ## Running the extension
 To run the extension code, simply start the shell with `./build/release/duckdb`.
 
-Now we can use the features from the extension directly in DuckDB. The extension registers a scalar function `htm_out()`:
-```
-D select htm_out('Jane') as result;
-┌───────────────────┐
-│      result       │
-│      varchar      │
-├───────────────────┤
-│ ...........🦆 Jane │
-└───────────────────┘
-```
-
-It also registers the `html` COPY format. No `FORMAT` clause is needed: DuckDB auto-detects the format from the
+The extension registers the `html` COPY format. No `FORMAT` clause is needed: DuckDB auto-detects the format from the
 `.html` file extension.
 ```sql
 LOAD htm_out;

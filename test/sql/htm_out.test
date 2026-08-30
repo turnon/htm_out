@@ -2,25 +2,8 @@
 # description: test htm_out extension
 # group: [sql]
 
-# Before we load the extension, this will fail
-statement error
-SELECT htm_out('Sam');
-----
-Catalog Error: Scalar Function with name htm_out does not exist!
-
 # Require statement will ensure this test is run with this extension loaded
 require htm_out
-
-# Confirm the extension works
-query I
-SELECT htm_out('Sam');
-----
-...........🦆 Sam
-
-query I
-SELECT htm_out_openssl_version('Michael') ILIKE 'HtmOut Michael, my linked OpenSSL version is OpenSSL%';
-----
-true
 
 # --- HTML COPY TO ---
 
