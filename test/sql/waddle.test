@@ -21,3 +21,69 @@ query I
 SELECT waddle_openssl_version('Michael') ILIKE 'Waddle Michael, my linked OpenSSL version is OpenSSL%';
 ----
 true
+
+# --- HTML COPY TO ---
+
+# Basic table copy: format is auto-detected from the .html extension
+statement ok
+CREATE TABLE sample_table(id INTEGER, name VARCHAR);
+
+statement ok
+INSERT INTO sample_table VALUES (1, 'alice'), (2, 'bob<b'), (NULL, NULL);
+
+statement ok
+COPY sample_table TO '__TEST_DIR__/sample_out.html';
+
+# The file exists and contains a single blob row
+query I
+SELECT count(*) FROM read_blob('__TEST_DIR__/sample_out.html');
+----
+1
+
+# The content is a well-formed HTML table with escaped values
+query I
+SELECT
+    regexp_matches(decode(content), '^<!DOCTYPE html>.*<table border="1">.*</table>.*</html>\s*$', 's') AS is_html_table
+FROM read_blob('__TEST_DIR__/sample_out.html');
+----
+true
+
+query I
+SELECT
+    regexp_matches(decode(content), '<th>id</th><th>name</th>')
+    AND regexp_matches(decode(content), '<td>1</td><td>alice</td>')
+    AND regexp_matches(decode(content), '<td>2</td><td>bob&lt;b</td>')
+    AND regexp_matches(decode(content), '<td>NULL</td>')
+FROM read_blob('__TEST_DIR__/sample_out.html');
+----
+true
+
+# COPY with an explicit FORMAT works as well
+statement ok
+COPY sample_table TO '__TEST_DIR__/explicit.html' (FORMAT html);
+
+# Writing to a subquery also works
+statement ok
+COPY (SELECT 42 AS answer, 'x & y' AS note) TO '__TEST_DIR__/query_out.html';
+
+query I
+SELECT
+    regexp_matches(decode(content), '<th>answer</th><th>note</th>') AND
+    regexp_matches(decode(content), '<td>42</td><td>x &amp; y</td>')
+FROM read_blob('__TEST_DIR__/query_out.html');
+----
+true
+
+# An explicit unknown FORMAT fails
+statement error
+COPY sample_table TO '__TEST_DIR__/sample_out.txt' (FORMAT not_a_format);
+----
+
+# Overwriting an existing file is allowed (atomic replace via tmp file), same as CSV/Parquet
+statement ok
+COPY sample_table TO '__TEST_DIR__/sample_out.html';
+
+query I
+SELECT count(*) FROM read_blob('__TEST_DIR__/sample_out.html');
+----
+1

@@ -91,6 +91,16 @@ D select waddle('Jane') as result;
 └───────────────┘
 ```
 
+The extension also registers an `html` COPY format. When `COPY ... TO 'xxx.html'` is executed,
+the query result is written as an HTML `<table>` document (column names become `<th>` headers and
+values are HTML-escaped). No `FORMAT` clause is needed: DuckDB auto-detects the format from the
+`.html` file extension.
+```sql
+LOAD waddle;
+COPY (SELECT 1 AS id, 'a<b' AS note) TO '/tmp/out.html';
+```
+
+
 ## Running the tests
 Different tests can be created for DuckDB extensions. The primary way of testing DuckDB extensions should be the SQL tests in `./test/sql`. These SQL tests can be run using:
 ```sh
